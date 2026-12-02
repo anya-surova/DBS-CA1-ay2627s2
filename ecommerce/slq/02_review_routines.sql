@@ -91,3 +91,25 @@ BEGIN
     RETURN p_review_id;
 END;
 $$;
+
+
+-- Delete reviews ------------------------------------------------
+CREATE OR REPLACE FUNCTION public.delete_review(
+    p_member_id integer,
+    p_review_id integer
+)
+RETURNS integer
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    DELETE FROM public.review
+    WHERE id = p_review_id
+      AND member_id = p_member_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review not found for this member.';
+    END IF;
+
+    RETURN p_review_id;
+END;
+$$;
