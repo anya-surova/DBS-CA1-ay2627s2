@@ -68,3 +68,46 @@
 .success {
     color: #15803d;
 }
+
+.review-container input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 22px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.review-container input[readonly] {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.update-button {
+    display: block;
+    margin-top: 15px;
+    padding: 10px 22px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.update-button:hover {
+    background: #1d4ed8;
+}
+
+.cancel-link {
+    display: block;
+    text-align: center;
+    margin-top: 16px;
+    color: #64748b;
+    text-decoration: none;
+}
+
+.cancel-link:hover {
+    text-decoration: underline;
+}

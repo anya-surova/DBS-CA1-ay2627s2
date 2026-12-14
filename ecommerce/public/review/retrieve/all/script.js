@@ -43,7 +43,16 @@ async function loadReviews() {
             const label = review.updatedAt ? "Updated" : "Posted";
             date.textContent = `${label} ${new Date(timestamp).toLocaleDateString("en-SG")}`;
 
-            item.append(heading, text, date);
+            // Create Update button
+            const updateButton = document.createElement("button");
+            updateButton.textContent = "Update";
+            updateButton.className = "update-button";
+
+            updateButton.addEventListener("click", () => {
+                window.location.href = `/review/update/?reviewId=${review.id}`;
+            });
+
+            item.append(heading, text, date, updateButton);
             list.appendChild(item);
         }
 
