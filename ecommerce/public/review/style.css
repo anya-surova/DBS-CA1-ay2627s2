@@ -167,3 +167,83 @@
 .review-preview small {
     color: #64748b;
 }
+
+/* My Reviews Page */
+
+.review-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 24px;
+}
+
+.my-review-card {
+    background: white;
+    padding: 28px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.2s ease;
+    min-width: 0;
+}
+
+.my-review-card:hover {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09);
+}
+
+.my-review-card h2 {
+    font-size: 21px;
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+
+.review-stars {
+    color: #a16207;
+    font-size: 20px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+}
+
+.my-review-text {
+    color: #334155;
+    font-size: 16px;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.my-review-date {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.review-count {
+    font-size: 16px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 20px;
+}
+
+.empty-reviews {
+    text-align: center;
+    background: white;
+    padding: 50px 20px;
+    border-radius: 14px;
+    color: #64748b;
+    font-size: 17px;
+}
+
+@media (max-width: 600px) {
+    .my-review-card {
+        padding: 20px;
+    }
+
+    .review-actions {
+        flex-wrap: wrap;
+    }
+
+    .review-container {
+        padding: 20px;
+    }
+}

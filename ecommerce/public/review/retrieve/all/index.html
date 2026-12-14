@@ -3,23 +3,59 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Reviews</title>
-    <script src="/review/retrieve/all/script.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reviews – HydroMax Shop</title>
+
+    <link rel="stylesheet" href="/product/retrieve/style.css">
     <link rel="stylesheet" href="/review/style.css">
 </head>
 
 <body>
-    <nav>
-        <a href="/product/retrieve/">Products</a>
-        <span id="navUsername"></span>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-icon">💧</span>
+            <span>HydroMax Shop</span>
+        </div>
+
+        <div class="nav-links">
+            <span class="nav-welcome">
+                Welcome, <strong id="navUsername">User</strong>
+            </span>
+
+            <a href="/product/retrieve/" class="nav-link">
+                Products
+            </a>
+
+            <a href="/review/create/" class="nav-link">
+                Write a Review
+            </a>
+
+            <button class="btn-logout" onclick="logout()">
+                Logout
+            </button>
+        </div>
     </nav>
 
-    <main>
-        <h1>My Reviews</h1>
-        <p id="reviewStatus" role="status">Loading your reviews…</p>
-        <ul id="reviewList"></ul>
+    <div class="page-header">
+        <div class="page-header-inner">
+            <h1>My Reviews</h1>
+            <p>View and manage your product reviews.</p>
+        </div>
+    </div>
+
+    <main class="main-content">
+
+        <p id="reviewStatus" role="status">
+            Loading your reviews...
+        </p>
+
+        <ul id="reviewList" class="review-list"></ul>
+
     </main>
+
+    <script src="/review/retrieve/all/script.js"></script>
+
 </body>
 
 </html>
