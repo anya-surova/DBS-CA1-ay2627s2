@@ -52,7 +52,22 @@ async function loadReviews() {
                 window.location.href = `/review/update/?reviewId=${review.id}`;
             });
 
-            item.append(heading, text, date, updateButton);
+            // Create Delete button
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", () => {
+                window.location.href = `/review/delete/?reviewId=${review.id}`;
+            });
+
+            // Group action buttons together
+            const actions = document.createElement("div");
+            actions.className = "review-actions";
+
+            actions.append(updateButton, deleteButton);
+
+            item.append(heading, text, date, actions);
             list.appendChild(item);
         }
 

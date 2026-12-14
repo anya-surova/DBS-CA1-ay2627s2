@@ -111,3 +111,59 @@
 .cancel-link:hover {
     text-decoration: underline;
 }
+
+
+.review-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.review-actions .update-button {
+    margin-top: 0;
+}
+
+.delete-button {
+    padding: 10px 22px;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.delete-button:hover {
+    background: #b91c1c;
+}
+
+.delete-confirm {
+    background: #dc2626;
+}
+
+.delete-confirm:hover {
+    background: #b91c1c;
+}
+
+.delete-warning {
+    color: #dc2626;
+    margin: 15px 0;
+    line-height: 1.6;
+}
+
+.review-preview {
+    background: #f1f5f9;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+    overflow-wrap: anywhere;
+}
+
+.review-preview p {
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.review-preview small {
+    color: #64748b;
+}
