@@ -185,3 +185,66 @@ BEGIN
 
 END;
 $$;
+
+
+-- Delete a comment belonging to a member
+CREATE OR REPLACE FUNCTION public.delete_comment(
+    p_member_id INTEGER,
+    p_comment_id INTEGER
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_comment_author INTEGER;
+    v_is_deleted BOOLEAN;
+BEGIN
+
+    -- Retrieve and lock the selected comment
+    SELECT c.member_id, c.is_deleted
+    INTO v_comment_author, v_is_deleted
+    FROM public.review_comment c
+    WHERE c.id = p_comment_id
+    FOR UPDATE;
+
+    -- Check whether the comment exists
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Comment does not exist.';
+    END IF;
+
+    -- Validate comment ownership
+    IF v_comment_author IS DISTINCT FROM p_member_id THEN
+        RAISE EXCEPTION
+            'You can only delete your own comments.';
+    END IF;
+
+    -- Prevent repeated deletion
+    IF v_is_deleted THEN
+        RAISE EXCEPTION 'This comment has already been deleted.';
+    END IF;
+
+    -- Check whether the comment has replies
+    IF EXISTS (
+        SELECT 1
+        FROM public.review_comment c
+        WHERE c.parent_comment_id = p_comment_id
+    ) THEN
+
+        -- Soft delete to preserve nested replies
+        UPDATE public.review_comment
+        SET is_deleted = TRUE,
+            comment_text = '[Comment deleted]'
+        WHERE id = p_comment_id;
+
+    ELSE
+
+        -- Permanently delete comments without replies
+        DELETE FROM public.review_comment
+        WHERE id = p_comment_id;
+
+    END IF;
+
+    RETURN p_comment_id;
+
+END;
+$$;
