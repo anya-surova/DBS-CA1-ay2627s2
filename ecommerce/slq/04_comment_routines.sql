@@ -96,3 +96,92 @@ BEGIN
 
 END;
 $$;
+
+
+
+-- Retrieve comments and nested replies for a review
+CREATE OR REPLACE FUNCTION public.get_comments(
+    p_review_id INTEGER
+)
+RETURNS TABLE (
+    comment_id INTEGER,
+    review_id INTEGER,
+    member_id INTEGER,
+    username VARCHAR,
+    parent_comment_id INTEGER,
+    comment_text TEXT,
+    created_at TIMESTAMPTZ,
+    is_deleted BOOLEAN,
+    depth INTEGER
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+
+    -- Validate that the review exists
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.review r
+        WHERE r.id = p_review_id
+    ) THEN
+        RAISE EXCEPTION 'Review does not exist.';
+    END IF;
+
+    RETURN QUERY
+
+    WITH RECURSIVE comment_tree AS (
+
+        -- Retrieve top-level comments
+        SELECT
+            c.id,
+            c.review_id,
+            c.member_id,
+            c.parent_comment_id,
+            c.comment_text,
+            c.created_at,
+            c.is_deleted,
+            0 AS depth,
+            ARRAY[c.id] AS path
+        FROM public.review_comment c
+        WHERE c.review_id = p_review_id
+          AND c.parent_comment_id IS NULL
+
+        UNION ALL
+
+        -- Retrieve replies at each subsequent level
+        SELECT
+            c.id,
+            c.review_id,
+            c.member_id,
+            c.parent_comment_id,
+            c.comment_text,
+            c.created_at,
+            c.is_deleted,
+            ct.depth + 1,
+            ct.path || c.id
+        FROM public.review_comment c
+        JOIN comment_tree ct
+            ON c.parent_comment_id = ct.id
+           AND c.review_id = ct.review_id
+    )
+
+    SELECT
+        ct.id,
+        ct.review_id,
+        ct.member_id,
+        m.username,
+        ct.parent_comment_id,
+        CASE
+            WHEN ct.is_deleted THEN '[Comment deleted]'
+            ELSE ct.comment_text
+        END,
+        ct.created_at,
+        ct.is_deleted,
+        ct.depth
+    FROM comment_tree ct
+    JOIN public.member m
+        ON ct.member_id = m.id
+    ORDER BY ct.path;
+
+END;
+$$;
