@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>All Products – HydroMax Shop</title>
-  <link rel="stylesheet" href="/product/retrieve/style.css"/>
+  <link rel="stylesheet" href="/product/retrieve/style.css" />
 </head>
+
 <body>
 
   <!-- Navbar -->
@@ -35,7 +37,8 @@
 
     <!-- Search & Filter Bar -->
     <div class="filter-bar">
-      <input type="text" id="searchInput" placeholder="🔍  Search products..." class="search-input" oninput="filterProducts()"/>
+      <input type="text" id="searchInput" placeholder="🔍  Search products..." class="search-input"
+        oninput="filterProducts()" />
       <select id="categoryFilter" class="filter-select" onchange="filterProducts()">
         <option value="">All Categories</option>
         <option value="Classic Bottle">Classic Bottle</option>
@@ -85,6 +88,24 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <!-- Product Reviews Popup -->
+  <dialog id="reviewsDialog" class="reviews-dialog">
+
+    <div class="reviews-header">
+      <h2 id="reviewsProductName">Product Reviews</h2>
+
+      <button type="button" class="close-reviews" aria-label="Close reviews" onclick="closeReviews()">
+        &times;
+      </button>
+    </div>
+
+    <div id="reviewsContainer">
+      <p>Loading reviews...</p>
+    </div>
+
+  </dialog>
+
   <script src="/product/retrieve/script.js"></script>
 </body>
+
 </html>

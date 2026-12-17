@@ -88,6 +88,9 @@ function renderProducts(products) {
           <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
             ✍️ Write a Review
           </button>
+          <button class="btn-view-reviews" onclick="viewReviews(${p.id})">
+            📝 View Reviews
+          </button>
         </div>
       </div>`;
   }).join("");
@@ -128,4 +131,203 @@ function showError(msg) {
   const el = document.getElementById("message");
   el.textContent = msg;
   el.className = "message error";
+}
+
+
+// Retrieve reviews for a selected product
+async function viewReviews(productId) {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    window.location.href = "/auth/login";
+    return;
+  }
+
+  const dialog = document.getElementById("reviewsDialog");
+  const container = document.getElementById("reviewsContainer");
+  const title = document.getElementById("reviewsProductName");
+
+  title.textContent = "Product Reviews";
+  container.textContent = "Loading reviews...";
+
+  dialog.dataset.productId = productId;
+  dialog.showModal();
+
+  try {
+    const response = await fetch(
+      `/api/product/retrieve/${productId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/auth/login";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Unable to retrieve reviews.");
+    }
+
+    const data = await response.json();
+
+    if (dialog.dataset.productId !== String(productId)) {
+      return;
+    }
+
+    title.textContent = data.product.name;
+    container.replaceChildren();
+
+    // Handle products without reviews
+    if (data.reviews.length === 0) {
+      container.textContent =
+        "There are no reviews for this product yet.";
+      return;
+    }
+
+    // Display each review
+    for (const review of data.reviews) {
+
+      const card = document.createElement("article");
+      card.className = "product-review-card";
+
+      const username = document.createElement("h3");
+      username.textContent = review.memberUsername;
+
+      const rating = document.createElement("div");
+      rating.className = "product-review-stars";
+
+      rating.textContent =
+        "★".repeat(review.rating) +
+        "☆".repeat(5 - review.rating) +
+        ` (${review.rating}/5)`;
+
+      const text = document.createElement("p");
+      text.textContent = review.reviewText;
+
+      const date = document.createElement("small");
+
+      const timestamp =
+        review.updatedAt || review.createdAt;
+
+      const label = review.updatedAt ? "Updated" : "Posted";
+
+      date.textContent =
+        `${label}: ${new Date(timestamp).toLocaleDateString("en-SG")}`;
+
+      // Create comments section
+      const commentsSection = document.createElement("div");
+      commentsSection.className = "comments-section";
+
+      const commentsTitle = document.createElement("h4");
+      commentsTitle.textContent = "Comments";
+
+      const commentsList = document.createElement("div");
+      commentsList.className = "comments-list";
+
+      commentsSection.append(commentsTitle, commentsList);
+
+      card.append(
+        username,
+        rating,
+        text,
+        date,
+        commentsSection
+      );
+
+      container.appendChild(card);
+
+      // Retrieve comments for this review
+      loadComments(review.id, commentsList);
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    if (dialog.dataset.productId === String(productId)) {
+      container.textContent = "Unable to load reviews.";
+    }
+  }
+}
+
+// Close product reviews popup
+function closeReviews() {
+  document.getElementById("reviewsDialog").close();
+}
+
+// Retrieve and display nested comments
+async function loadComments(reviewId, container) {
+  const token = localStorage.getItem("token");
+
+  container.textContent = "Loading comments...";
+
+  try {
+    const response = await fetch(
+      `/api/comment/review/${reviewId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/auth/login";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Unable to retrieve comments.");
+    }
+
+    const data = await response.json();
+
+    container.replaceChildren();
+
+    if (data.comments.length === 0) {
+      container.textContent = "No comments yet.";
+      return;
+    }
+
+    for (const comment of data.comments) {
+
+      const commentCard = document.createElement("div");
+      commentCard.className = "comment-card";
+
+      // Indent replies based on nesting depth
+      commentCard.style.marginLeft =
+        `${Math.min(comment.depth, 5) * 20}px`;
+
+      const username = document.createElement("strong");
+
+      username.textContent = comment.isDeleted
+        ? "Deleted comment"
+        : comment.username;
+
+      const text = document.createElement("p");
+      text.textContent = comment.commentText;
+
+      const date = document.createElement("small");
+
+      date.textContent = new Date(
+        comment.createdAt
+      ).toLocaleString("en-SG");
+
+      // Style deleted comments
+      if (comment.isDeleted) {
+        commentCard.classList.add("deleted-comment");
+      }
+
+      commentCard.append(username, text, date);
+
+      container.appendChild(commentCard);
+    }
+
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Unable to load comments.";
+  }
 }
