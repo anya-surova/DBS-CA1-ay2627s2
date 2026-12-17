@@ -241,7 +241,7 @@ async function viewReviews(productId) {
       container.appendChild(card);
 
       // Retrieve comments for this review
-      loadComments(review.id, commentsList);
+      loadComments(review.id, commentsList, review.memberId);
     }
 
   } catch (error) {
@@ -259,7 +259,9 @@ function closeReviews() {
 }
 
 // Retrieve and display nested comments
-async function loadComments(reviewId, container) {
+// Retrieve and display nested comments
+async function loadComments(reviewId, container, reviewAuthorId) {
+
   const token = localStorage.getItem("token");
 
   container.textContent = "Loading comments...";
@@ -284,11 +286,28 @@ async function loadComments(reviewId, container) {
     }
 
     const data = await response.json();
+    const currentMemberId = data.currentMemberId;
 
     container.replaceChildren();
 
+    // Only other members can create top-level comments
+    if (currentMemberId !== reviewAuthorId) {
+
+      const addForm = createCommentForm(
+        reviewId,
+        null,
+        container,
+        reviewAuthorId
+      );
+
+      container.appendChild(addForm);
+    }
+
+    // Handle reviews without comments
     if (data.comments.length === 0) {
-      container.textContent = "No comments yet.";
+      const emptyMessage = document.createElement("p");
+      emptyMessage.textContent = "No comments yet.";
+      container.appendChild(emptyMessage);
       return;
     }
 
@@ -297,7 +316,7 @@ async function loadComments(reviewId, container) {
       const commentCard = document.createElement("div");
       commentCard.className = "comment-card";
 
-      // Indent replies based on nesting depth
+      // Indent nested replies
       commentCard.style.marginLeft =
         `${Math.min(comment.depth, 5) * 20}px`;
 
@@ -316,18 +335,235 @@ async function loadComments(reviewId, container) {
         comment.createdAt
       ).toLocaleString("en-SG");
 
-      // Style deleted comments
-      if (comment.isDeleted) {
-        commentCard.classList.add("deleted-comment");
-      }
-
       commentCard.append(username, text, date);
 
+      // Handle deleted comments
+      if (comment.isDeleted) {
+        commentCard.classList.add("deleted-comment");
+        container.appendChild(commentCard);
+        continue;
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "comment-actions";
+
+      // Review authors can only reply to other members
+      const canReply =
+        currentMemberId !== reviewAuthorId ||
+        currentMemberId !== comment.memberId;
+
+      if (canReply) {
+
+        const replyButton = document.createElement("button");
+
+        replyButton.type = "button";
+        replyButton.textContent = "Reply";
+        replyButton.className = "reply-button";
+
+        replyButton.addEventListener("click", () => {
+
+          const existingForm =
+            commentCard.querySelector(".comment-form");
+
+          if (existingForm) {
+            existingForm.remove();
+            return;
+          }
+
+          const replyForm = createCommentForm(
+            reviewId,
+            comment.commentId,
+            container,
+            reviewAuthorId
+          );
+
+          commentCard.appendChild(replyForm);
+          replyForm.querySelector("textarea").focus();
+        });
+
+        actions.appendChild(replyButton);
+      }
+
+      // Only show Delete to the comment owner
+      if (currentMemberId === comment.memberId) {
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "comment-delete-button";
+
+        deleteButton.addEventListener("click", async () => {
+          deleteButton.disabled = true;
+
+          try {
+            await deleteComment(
+              comment.commentId,
+              reviewId,
+              container,
+              reviewAuthorId
+            );
+          } finally {
+            deleteButton.disabled = false;
+          }
+        });
+
+        actions.appendChild(deleteButton);
+      }
+
+      commentCard.appendChild(actions);
       container.appendChild(commentCard);
     }
 
   } catch (error) {
     console.error(error);
     container.textContent = "Unable to load comments.";
+  }
+}
+
+
+// Create a reusable comment or reply form
+function createCommentForm(
+  reviewId,
+  parentCommentId,
+  container,
+  reviewAuthorId
+) {
+  const form = document.createElement("form");
+  form.className = "comment-form";
+
+  const textarea = document.createElement("textarea");
+
+  textarea.placeholder = parentCommentId
+    ? "Write a reply..."
+    : "Write a comment...";
+
+  textarea.setAttribute("aria-label", textarea.placeholder);
+  textarea.rows = 3;
+  textarea.required = true;
+
+  const submitButton = document.createElement("button");
+
+  submitButton.type = "submit";
+  submitButton.className = "submit-comment-button";
+
+  submitButton.textContent = parentCommentId
+    ? "Submit Reply"
+    : "Add Comment";
+
+  const message = document.createElement("p");
+  message.className = "comment-message";
+  message.setAttribute("role", "status");
+
+  form.append(textarea, submitButton, message);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const token = localStorage.getItem("token");
+
+    submitButton.disabled = true;
+    message.textContent = "";
+
+    try {
+      const response = await fetch("/api/comment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          reviewId: reviewId,
+          commentText: textarea.value,
+          parentCommentId: parentCommentId
+        })
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        window.location.href = "/auth/login";
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        message.textContent =
+          data.error || "Unable to create comment.";
+
+        submitButton.disabled = false;
+        return;
+      }
+
+      // Refresh comments after successful submission
+      await loadComments(
+        reviewId,
+        container,
+        reviewAuthorId
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      message.textContent =
+        "Unable to connect to the server.";
+
+      submitButton.disabled = false;
+    }
+  });
+
+  return form;
+}
+
+
+// Delete a member's own comment
+async function deleteComment(
+  commentId,
+  reviewId,
+  container,
+  reviewAuthorId
+) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this comment?"
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  const token = localStorage.getItem("token");
+
+  try {
+    const response = await fetch(
+      `/api/comment/${commentId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.href = "/auth/login";
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(data.error || "Unable to delete comment.");
+      return;
+    }
+
+    // Refresh comments after deletion
+    await loadComments(
+      reviewId,
+      container,
+      reviewAuthorId
+    );
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to connect to the server.");
   }
 }
