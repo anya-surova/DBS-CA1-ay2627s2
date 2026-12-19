@@ -1,7 +1,18 @@
 const { query } = require("../config/database");
 
-const getAllProducts = async () => {
-  const result = await query("SELECT * FROM public.product ORDER BY id");
+const getAllProducts = async (memberId) => {
+  const result = await query(`
+    SELECT p.*, r.id AS my_review_id,
+      EXISTS (
+        SELECT 1 FROM public.sale_order so
+        JOIN public.sale_order_item i ON i.sale_order_id = so.id
+        WHERE so.member_id = $1 AND so.status = 'COMPLETED'
+          AND i.product_id = p.id
+      ) AND r.id IS NULL AS can_review
+    FROM public.product p
+    LEFT JOIN public.review r ON r.product_id = p.id AND r.member_id = $1
+    ORDER BY p.id
+  `, [memberId]);
   return result.rows;
 };
 

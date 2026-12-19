@@ -14,7 +14,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const message = document.getElementById("message");
     const submitButton = reviewForm.querySelector("button");
 
-    // Retrieve products from the database
+    const availability = document.getElementById("availability");
+    reviewForm.style.display = "none";
+    // Show only products eligible for a new review.
     try {
         const response = await fetch("/api/product/retrieve/all", {
             headers: {
@@ -33,7 +35,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const data = await response.json();
 
-        data.products.forEach(product => {
+        const eligible = data.products.filter(product => product.canReview);
+        if (!eligible.length) {
+            localStorage.removeItem("selectedProductId");
+            availability.innerHTML = 'No products are available to review yet. You can edit existing reviews in <a href="/review/retrieve/all/">My Reviews</a>.';
+            return;
+        }
+        eligible.forEach(product => {
             const option = document.createElement("option");
 
             option.value = product.id;
@@ -47,12 +55,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             localStorage.getItem("selectedProductId");
 
         if (selectedProductId) {
-            productSelect.value = selectedProductId;
+            if (eligible.some(p => String(p.id) === selectedProductId)) {
+                productSelect.value = selectedProductId;
+            }
             localStorage.removeItem("selectedProductId");
         }
 
+        availability.hidden = true;
+        reviewForm.hidden = false;
+        reviewForm.style.display = "";
     } catch (error) {
-        message.textContent = "Unable to load products.";
+        availability.textContent = "Unable to load products. Please refresh the page.";
         message.className = "error";
         submitButton.disabled = true;
         return;

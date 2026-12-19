@@ -2,7 +2,7 @@ const productModel = require("../models/productModel");
 
 const getAllProducts = async (req, res) => {
   try {
-    const products = await productModel.getAllProducts();
+    const products = await productModel.getAllProducts(req.user.id);
     res.json({ success: true, products });
   } catch (err) {
     console.error(err);

@@ -85,9 +85,11 @@ function renderProducts(products) {
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
           </div>
-          <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
+          ${p.myReviewId ? `<button class="btn-review" onclick="window.location.href='/review/update/?reviewId=${p.myReviewId}'">
+            ✏️ Edit My Review
+          </button>` : p.canReview ? `<button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
             ✍️ Write a Review
-          </button>
+          </button>` : ''}
           <button class="btn-view-reviews" onclick="viewReviews(${p.id})">
             📝 View Reviews
           </button>

@@ -30,14 +30,16 @@
     <div class="page-header">
         <div class="page-header-inner">
             <h1>Write a Review</h1>
-            <p>Share your experience with our products.</p>
+            <p>You can only review products from completed orders. Each product can be reviewed once. To edit a review,
+                go to My Reviews.</p>
         </div>
     </div>
 
     <main class="main-content">
         <div class="review-container">
 
-            <form id="reviewForm">
+            <p id="availability" role="status">Checking your completed orders…</p>
+            <form id="reviewForm" hidden>
 
                 <label for="productId">Product</label>
                 <select id="productId" required>
